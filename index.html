@@ -1619,25 +1619,6 @@ disconnectedPresentation();
       <div id="cs-edit-status" style="margin-top:8px;font-size:12px"></div>
     </section>
 
-    <section class="rpt-block">
-      <h3>Generate Weekly Reports</h3>
-      <section class="rpt-block" style="border:0;box-shadow:none;padding:0;margin:0;background:none">
-    <p class="desc">Builds the Customer Service review report from the <code>customer_service</code> collection, grouped by team, then by contact, then by finding. Only reviews whose <strong>Issued?</strong> is not <code>Sent</code> are included. The markup is Outlook-safe, so it pastes into an email with its formatting intact.</p>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;max-width:720px;margin-bottom:12px">
-      <div class="del-f"><label for="rpt-reviewer">Reviewer</label><select id="rpt-reviewer"><option value="">All reviewers</option><option>Robert Thompson</option><option>Tonya Hayes</option></select></div>
-      <div class="del-f"><label for="rpt-type">Communication type</label><select id="rpt-type"><option value="">All</option><option>Genesys</option><option>CSH</option></select></div>
-    </div>
-    <div class="del-f" style="max-width:720px;margin-bottom:12px"><label for="rpt-greeting">Greeting</label><input id="rpt-greeting" value="Good morning, Everyone"></div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
-      <button class="btn primary" id="ws-gen-report">Generate Report</button>
-      <button class="btn" id="rpt-copy" hidden>Copy for Email</button>
-      <button class="btn" id="rpt-download" hidden>Download HTML</button>
-      <button class="btn success" id="rpt-mark-sent" hidden>Mark these as sent</button>
-      <span id="rpt-status" style="font-size:12px"></span>
-    </div>
-    <div id="ws-report-output"></div>
-      </section>
-    </section>
   </div>
   <div id="ws-csh" hidden>
     <h2 style="margin-bottom:6px">Genesys Dashboard</h2>
@@ -2402,22 +2383,11 @@ document.getElementById('cs-edit-load').addEventListener('click', loadCsEdit);
 document.getElementById('cs-edit-add').addEventListener('click', () => csEditOpen(null));
 document.getElementById('cs-edit-search').addEventListener('input', renderCsEdit);
 
-// ---- Customer Service narrative report --------------------------------
-// Outlook desktop renders with Word's engine: default <p> margins inflate
-// every cell, so keep markup compact, wrap text in zero-margin <p>, no <div>.
-const RP0 = 'margin:0;padding:0;mso-margin-top-alt:0;mso-margin-bottom-alt:0;mso-line-height-rule:exactly;';
-const RFONT = 'font-family:Aptos,Calibri,Arial,sans-serif;';
-const RTABLE = 'border-collapse:collapse;border-spacing:0;mso-table-lspace:0pt;mso-table-rspace:0pt;';
+// ---- Genesys helpers --------------------------------------------------
+// What is left of the retired weekly report: the Findings Report links
+// Genesys calls with genesysUrl, and the customer service checklist reads
+// its labels through displayCheck.
 const GENESYS_TAB = '68320927-7346-499a-85bd-a9aea710484a';
-let rptHtml = '';
-let rptIds = [];
-
-const rp = (text, extra) => '<p style="' + RP0 + RFONT + (extra || '') + '">' + text + '</p>';
-const rpSpacer = (px) => { px = px || 12;
-  return "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='" + RTABLE + "'>" +
-    "<tr><td height='" + px + "' style='height:" + px + "px;line-height:" + px + "px;font-size:" + px + "px;mso-line-height-rule:exactly;'>&nbsp;</td></tr></table>"; };
-
-// A UUID contact id becomes a clickable Genesys Cloud interaction link.
 function genesysUrl(id) {
   const v = String(id == null ? '' : id).trim();
   if (!v) return '';
@@ -2432,189 +2402,6 @@ function displayCheck(text) {
   const m = v.match(/^(G|C)(\d+)([\s\S]*)$/i);
   return m ? ((m[1].toUpperCase() === 'G' ? 'Genesys' : 'CSH') + ' ' + m[2] + m[3]) : v;
 }
-function checkSortKey(text) {
-  const v = String(text == null ? '' : text);
-  const m = v.match(/^([A-Za-z]*)(\d+)/);
-  if (!m) return [9, 9999, v];
-  const order = { G: 0, C: 1 };
-  const o = order[m[1].toUpperCase()];
-  return [o === undefined ? 2 : o, parseInt(m[2], 10), v];
-}
-const cmpKey = (a, b) => { for (let i = 0; i < 3; i++) { if (a[i] < b[i]) return -1; if (a[i] > b[i]) return 1; } return 0; };
-
-function rptIntro(greeting) {
-  const body = rp(safe(greeting || 'Good morning, Everyone'), 'font-size:18px;line-height:24px;font-weight:bold;color:#1B1E29;') +
-    rpSpacer(10) +
-    rp('We&rsquo;ve completed a few Customer Service Evaluations and have assigned the forms in Genesys for your review &amp; record. ' +
-       '(If you cannot access the provided hyperlinks, the evaluations are also assigned in your Genesys Inbox).',
-       'font-size:15px;line-height:22px;color:#1B1E29;');
-  return "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='" + RTABLE +
-    "margin:0 0 22px 0;max-width:760px;'><tr><td style='padding:4px 2px 16px 2px;border-bottom:2px solid #8FC1DA;'>" + body + "</td></tr></table>";
-}
-
-function rptRecord(r) {
-  const finding = safe(r.findingText || r.findingComment || '');
-  const findingHtml = finding
-    ? "<tr><td style='background-color:#E8EBD2;padding:8px 10px;'>" + rp(finding, 'font-size:14px;line-height:18px;color:#1B1E29;') + "</td></tr>"
-    : '';
-  // Every failed check is listed first, then the narrative underneath.
-  const checks = csChecks(r);
-  const checkHtml = checks.length
-    ? checks.map(c => rp('&bull;&nbsp; ' + safe(checkText(c)), 'font-size:13px;line-height:17px;font-weight:bold;color:#1B1E29;')).join(rpSpacer(3))
-    : rp('Unspecified Checklist', 'font-size:13px;line-height:17px;font-weight:bold;color:#1B1E29;');
-  return "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='" + RTABLE +
-    "border:1px solid #8FC1DA;margin:0 0 8px 0;background-color:#FFFFFF;border-radius:6px;'>" +
-    "<tr><td style='padding:8px 10px 4px 10px;'>" + checkHtml + "</td></tr>" + findingHtml +
-    "<tr><td valign='top' style='padding:8px 10px;'>" +
-      rp(safe(r.agent || 'Unknown Agent'), 'font-size:15px;line-height:18px;font-weight:bold;color:#1B1E29;') +
-      rp('Supervisor: ' + safe(r.supervisor || 'N/A'), 'font-size:12px;line-height:16px;color:#5C5C5C;') +
-    "</td></tr></table>" + rpSpacer(8);
-}
-
-function rptTeamCard(team, rows) {
-  const parts = [
-    "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='" + RTABLE +
-      "margin:0 0 24px 0;max-width:760px;background-color:#E8F4FA;'>",
-    "<tr><td style='background-color:#8FC1DA;padding:12px 16px;'>",
-    rp(safe(team || 'Unassigned'), 'font-size:22px;line-height:26px;font-weight:bold;color:#1B1E29;'),
-    "</td></tr>",
-    "<tr><td style='padding:12px 12px 8px 12px;background-color:#E8F4FA;'>"
-  ];
-  const ids = [], seen = {};
-  rows.forEach(r => { const k = String(r.contactID == null ? '' : r.contactID).trim();
-    if (!(k in seen)) { seen[k] = 1; ids.push(k); } });
-  ids.forEach(cid => {
-    const group = rows.filter(r => String(r.contactID == null ? '' : r.contactID).trim() === cid);
-    let loan = '';
-    for (const r of group) { loan = String(r.loanNumber == null ? '' : r.loanNumber).trim(); if (loan) break; }
-    const url = genesysUrl(cid);
-    // A Genesys UUID is abbreviated to its last four; a CSH case number is shown whole.
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cid);
-    const label = !cid ? '????' : (isUuid ? cid.slice(-4) : cid);
-    const word = (isUuid || !cid) ? 'Call ' : 'Contact ';
-    const callPart = url
-      ? '<a href="' + safe(url) + '" style="color:#0B4F8A;text-decoration:underline;">' + word + safe(label) + '</a>'
-      : word + safe(label);
-    const header = loan ? callPart + ' (Loan Number ' + safe(loan) + ')' : callPart;
-    parts.push("<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='" + RTABLE +
-      "margin:0 0 12px 0;background-color:#F7F3E0;border-radius:8px;overflow:hidden;'>" +
-      "<tr><td style='background-color:#F1CC13;padding:8px 12px;'>" +
-      rp(header, 'font-size:14px;line-height:18px;font-weight:bold;color:#1B1E29;') +
-      "</td></tr><tr><td style='padding:10px 12px;background-color:#F7F3E0;'>");
-    group.slice().sort((a, b) => cmpKey(checkSortKey(csChecks(a)[0] || ''), checkSortKey(csChecks(b)[0] || '')) ||
-      String(a.agent || '').localeCompare(String(b.agent || ''))).forEach(r => parts.push(rptRecord(r)));
-    parts.push("</td></tr></table>");
-  });
-  parts.push("</td></tr></table>");
-  return parts.join('');
-}
-
-function rptDocument(body, title) {
-  return "<!DOCTYPE html><html><head><meta charset='utf-8'><title>" + safe(title) + "</title>" +
-    "<style>p{margin:0 !important;} table{border-collapse:collapse;}</style></head>" +
-    "<body style='margin:0;padding:20px 16px 32px 16px;background-color:#F3F6F8;'>" +
-    "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='" + RTABLE + "max-width:760px;'>" +
-    "<tr><td>" + body + "</td></tr></table></body></html>";
-}
-
-document.getElementById('ws-gen-report').addEventListener('click', async () => {
-  const st = document.getElementById('rpt-status');
-  const out = document.getElementById('ws-report-output');
-  const btn = document.getElementById('ws-gen-report');
-  btn.disabled = true; st.textContent = 'Building…'; st.style.color = '#5a6b80';
-  try {
-    // Only reviews that have not gone out yet. issued replaced the old sent
-    // bool; a record predating the field has no value, so test against Sent
-    // rather than equalling Ready.
-    const conds = ['issued != "Sent"'];
-    const reviewer = document.getElementById('rpt-reviewer').value;
-    const type = document.getElementById('rpt-type').value;
-    if (reviewer) conds.push('reviewer = "' + reviewer + '"');
-    if (type) conds.push('type = "' + type + '"');
-    const url = CONFIG.url + '/api/collections/customer_service/records?perPage=500&sort=team,agent' +
-      (conds.length ? '&filter=' + encodeURIComponent(conds.join(' && ')) : '');
-    const [res, ckRes] = await Promise.all([fetch(url), fetch(CONFIG.url + '/api/collections/checklists/records?perPage=500')]);
-    if (!res.ok) throw new Error('customer_service returned HTTP ' + res.status);
-    const items = (await res.json()).items || [];
-    // Stored check IDs are expanded back to their full wording for the email.
-    CHECK_BY_ID = {};
-    if (ckRes.ok) ((await ckRes.json()).items || []).forEach(c => { if (c.checkID) CHECK_BY_ID[String(c.checkID).trim().toUpperCase()] = c; });
-    if (!items.length) { st.textContent = 'No unsent reviews match those filters.'; st.style.color = '#8a5320';
-      out.innerHTML = ''; rptIds = [];
-      ['rpt-copy','rpt-download','rpt-mark-sent'].forEach(id => document.getElementById(id).hidden = true);
-      btn.disabled = false; return; }
-    rptIds = items.map(r => r.id);
-    const byTeam = {};
-    items.forEach(r => { const t = String(r.team || '').trim() || 'Unassigned'; (byTeam[t] = byTeam[t] || []).push(r); });
-    const teams = Object.keys(byTeam).sort((a, b) =>
-      (a === 'Unassigned') - (b === 'Unassigned') || a.localeCompare(b));
-    rptHtml = rptDocument(rptIntro(document.getElementById('rpt-greeting').value) +
-      teams.map(t => rptTeamCard(t, byTeam[t])).join('\n'), 'QC Review Report');
-    const frame = document.createElement('iframe');
-    frame.style.cssText = 'width:100%;height:560px;border:1px solid #d0d8c4;border-radius:10px;background:white';
-    frame.setAttribute('title', 'Report preview');
-    out.innerHTML = ''; out.appendChild(frame); frame.srcdoc = rptHtml;
-    document.getElementById('rpt-copy').hidden = false;
-    document.getElementById('rpt-download').hidden = false;
-    const mark = document.getElementById('rpt-mark-sent');
-    mark.hidden = false; mark.disabled = false;
-    mark.textContent = 'Mark these ' + rptIds.length + ' as sent';
-    st.textContent = items.length + ' finding' + (items.length === 1 ? '' : 's') + ' across ' + teams.length +
-      (teams.length === 1 ? ' team' : ' teams') + '.';
-    st.style.color = '#216b50';
-  } catch (e) { st.textContent = 'Failed: ' + e.message; st.style.color = '#a32f58'; }
-  btn.disabled = false;
-});
-
-document.getElementById('rpt-copy').addEventListener('click', async () => {
-  const st = document.getElementById('rpt-status');
-  if (!rptHtml) return;
-  try {
-    if (!navigator.clipboard || !window.ClipboardItem) throw new Error('clipboard unavailable');
-    await navigator.clipboard.write([new ClipboardItem({
-      'text/html': new Blob([rptHtml], { type: 'text/html' }),
-      'text/plain': new Blob([rptHtml], { type: 'text/plain' })
-    })]);
-    st.textContent = 'Copied — paste into your email.'; st.style.color = '#216b50';
-  } catch (e) { st.textContent = 'Could not copy (' + e.message + '). Use Download HTML instead.'; st.style.color = '#8a5320'; }
-});
-
-// Sets issued on exactly the records that went into the report on screen, so a
-// later report cannot repeat them. Send the email first; this is not undoable
-// from here (set Issued? back in Edit Reviews to reverse one).
-document.getElementById('rpt-mark-sent').addEventListener('click', async () => {
-  const st = document.getElementById('rpt-status');
-  const btn = document.getElementById('rpt-mark-sent');
-  if (!rptIds.length) return;
-  if (!confirm('Mark ' + rptIds.length + ' review' + (rptIds.length === 1 ? '' : 's') +
-      ' as sent?\n\nDo this after the email has gone out \u2014 they will be left out of future reports.')) return;
-  btn.disabled = true;
-  let ok = 0, fail = 0, firstErr = '';
-  for (const id of rptIds) {
-    st.textContent = 'Marking\u2026 ' + (ok + fail + 1) + ' of ' + rptIds.length;
-    st.style.color = '#5a6b80';
-    try {
-      const res = await fetch(CONFIG.url + '/api/collections/customer_service/records/' + encodeURIComponent(id),
-        { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ issued: 'Sent' }) });
-      if (res.ok) ok++; else { fail++; if (!firstErr) firstErr = (await res.text()).slice(0, 140); }
-    } catch (e) { fail++; if (!firstErr) firstErr = e.message; }
-  }
-  st.textContent = 'Marked ' + ok + ' as sent' + (fail ? ', ' + fail + ' failed \u2014 ' + firstErr : '') + '.';
-  st.style.color = fail ? '#a32f58' : '#216b50';
-  if (!fail) { btn.textContent = 'Marked as sent'; rptIds = []; }
-  else { btn.disabled = false; }
-  if (typeof csEditRecords !== 'undefined' && csEditRecords.length) loadCsEdit();
-});
-
-document.getElementById('rpt-download').addEventListener('click', () => {
-  if (!rptHtml) return;
-  const blob = new Blob([rptHtml], { type: 'text/html;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = 'QC_Review_Report_' + new Date().toISOString().slice(0, 10) + '.html';
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-});
 
 // ---- Delinquency workspace: replace, reviews, DCIA ---------------------
 const DEL_FIELDS = ['loanNumber','borrowerName','group','daysPastDue','nextDueDate','dateLastPay','fileReviewDate','reviewer','checkId','checkText','notesAndFindings','qualityConcur','issued'];
