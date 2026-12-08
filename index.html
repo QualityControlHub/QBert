@@ -1009,23 +1009,30 @@ function noticeHtml(r){
 }
 function mailtoFor(r){const n=noticeFor(r);return 'mailto:'+encodeURIComponent(n.to)+'?subject='+encodeURIComponent(n.subject)+'&body='+encodeURIComponent(n.body);}
 function pbStamp(d){return d.toISOString().replace('T',' ');}
-async function markNotified(r){
- const at=pbStamp(new Date()),btn=$('notify-mark');
+// The notified date is picked, not stamped. It used to skip the write
+// whenever app.mode was 'preview' — which is the mode this build actually
+// runs in against PocketBase — so the date lived in memory and vanished on
+// the next refresh. It now always writes.
+function notifiedStamp(ymd){return String(ymd||'').trim()?ymd.trim()+' 00:00:00.000Z':'';}
+async function saveNotified(r,at){
+ const btn=$('notify-save'),note=$('notify-note');
  if(btn)btn.disabled=true;
+ if(note){note.textContent='Saving\u2026';note.style.color='';}
  try{
-  if(app.mode!=='preview'){
-   const res=await fetch(CONFIG.url+'/api/collections/loan_action_reviews/records/'+encodeURIComponent(r.id),
-    {method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({notifiedOn:at})});
-   if(!res.ok)throw new Error((await res.text()).slice(0,160));
-  }
+  const res=await fetch(CONFIG.url+'/api/collections/loan_action_reviews/records/'+encodeURIComponent(r.id),
+   {method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({notifiedOn:at})});
+  if(!res.ok)throw new Error((await res.text()).slice(0,160));
   r.notifiedOn=at;
   if(app.openRecord&&app.openRecord.id===r.id)app.openRecord.notifiedOn=at;
   const row=(app.records||[]).find(x=>x.id===r.id);if(row)row.notifiedOn=at;
   const snap=app.snapshot&&Array.isArray(app.snapshot.loans)?app.snapshot.loans.find(x=>x.id===r.id):null;if(snap)snap.notifiedOn=at;
-  toast('Supervisor notice recorded'+(app.mode==='preview'?' \u00b7 preview only.':'.'));
+  toast(at?'Notified date saved.':'Notified date cleared.');
   renderList();renderReview(app.openRecord||r);
- }catch(e){showError('review-error','The notified date could not be saved. '+e.message);}
- finally{const b=$('notify-mark');if(b)b.disabled=false;}
+ }catch(e){
+  if(note){note.textContent='Not saved.';note.style.color='#a32f58';}
+  showError('review-error','The notified date could not be saved. '+e.message);
+ }
+ finally{const b=$('notify-save');if(b)b.disabled=false;}
 }
 function outcomeBadge(r){if(r.outcome==='Concur')return '<span class="badge outcome-concur">Concur</span>';if(r.outcome==='Non Concur')return '<span class="badge outcome-non">Non Concur · resolved</span>';return '<span class="badge">Unclassified</span>';}
 // An In Review action dated before the start of last month is overdue.
@@ -1145,17 +1152,22 @@ function renderReview(r){
  '<div class="read-only-grid"><div><dt>Category</dt><dd>'+safe(r.findingCategory||'Not recorded')+'</dd></div><div><dt>Issued on</dt><dd>'+safe(dateLabel(r.findingIssuedOn))+'</dd></div><div><dt>Due on</dt><dd class="'+(isOverdue(r)?'overdue':'')+'">'+safe(dateLabel(r.findingDueOn))+'</dd></div></div><div class="issue-info" style="margin-top:14px">'+safe(r.findingText||'No finding details recorded.')+'</div>';
  const standInField=isStandIn?'<div class="form-callout amber">You are not the Supervisor assigned to this finding ('+safe(r.supervisor||'unassigned')+'). Enter your name below; it is recorded as the signer in place of the Supervisor.</div>'+inputField('edit-signed-off-by','Signed off by',who,'text',false,'Recorded on the finding instead of the assigned Supervisor.'):'';
  const signoff=supervising?'<div class="signoff"><h3>'+(isStandIn?'Sign-off':'Supervisor sign-off')+'</h3><p class="hint">Approve every documented response. At least one approval is required to complete this finding.</p>'+standInField+'<label class="checkbox-label"><input type="checkbox" id="approve-correction">I reviewed and approve the correction.</label><label class="checkbox-label"><input type="checkbox" id="approve-action">I reviewed and approve the corrective action.</label>'+textField('edit-signoff-notes','Sign-off notes (optional)',r.supervisorSignOffNotes,false,(isStandIn?'The name above':'Your name')+' and the sign-off timestamp are recorded automatically.')+'</div>':'';
- const resolution=(finding||r.outcome==='Non Concur')?'<section class="form-section"><h3><span class="section-number">03</span> Correction &amp; corrective action</h3><p class="hint">A correction fixes this issue. A corrective action helps prevent it from happening again.</p><div class="form-grid">'+textField('edit-correction','Correction · the fix',r.correction,!responding,'Document what was fixed on this loan action.')+textField('edit-corrective-action','Corrective action · prevent recurrence',r.correctiveAction,!supervising,'Document the change in process, training, or controls to prevent a repeat.')+'</div>'+(!responding&&finding?'<div class="form-callout">Only the assigned Supervisor can update this response and sign off.</div>':'')+signoff+'</section>':'';
+ const resolution=(finding||r.outcome==='Non Concur')?'<section class="form-section"><h3><span class="section-number">03</span> Correction &amp; corrective action</h3><p class="hint">A correction fixes this issue. A corrective action helps prevent it from happening again. If you do not agree with the finding, say so in the Correction box and give your reasons &mdash; signing off does not require you to concur with it.</p><div class="form-grid">'+textField('edit-correction','Correction · the fix',r.correction,!responding,'Document what was fixed on this loan action.')+textField('edit-corrective-action','Corrective action · prevent recurrence',r.correctiveAction,!supervising,'Document the change in process, training, or controls to prevent a repeat.')+'</div>'+(!responding&&finding?'<div class="form-callout">This response is updated and signed off by a Supervisor &mdash; the one assigned to the finding, or another Supervisor signing in their place.</div>':'')+signoff+'</section>':'';
  const completion=completed?'<div class="signoff"><h3>Completed '+outcomeBadge(r)+'</h3><p class="hint">Completed '+safe(dateLabel(r.completedOn,true))+'</p>'+(r.outcome==='Non Concur'?'<p>Signed off by: <strong>'+safe(r.supervisorSignedOffBy||'Not recorded')+'</strong>'+((r.supervisorSignedOffBy&&r.supervisor&&r.supervisorSignedOffBy!==r.supervisor)?' <span class="badge">In place of '+safe(r.supervisor)+'</span>':'')+'<br><span class="subtle">'+safe(dateLabel(r.supervisorSignedOffOn,true))+'</span></p><p class="hint">'+(r.supervisorApprovedCorrection?'✓ Correction approved. ':'')+(r.supervisorApprovedCorrectiveAction?'✓ Corrective action approved.':'')+'</p>'+(r.supervisorSignOffNotes?'<p>'+safe(r.supervisorSignOffNotes)+'</p>':''):r.outcome==='Concur'?'<p class="hint">Original decision: Concur. No finding was issued.</p>'+(r.findingText?'<p><strong>Reviewer notes</strong><br><span class="subtle">'+safe(r.findingText)+'</span></p>':''):'<p class="hint">The original outcome was not recorded. Reconcile this legacy item in Database.</p>')+'</div>':'';
  const notifiedAt=String(r.notifiedOn||'').trim();
  const supEmail=staffEmail(r.supervisor);
  const notice=finding?'<section class="form-section"><h3><span class="section-number">04</span> Supervisor notice</h3>'+
-  '<p class="hint" id="notify-state">'+(notifiedAt?'Notified '+safe(dateLabel(notifiedAt,true))+'.':'The Supervisor has not been notified of this finding.')+'</p>'+
+  '<p class="hint" id="notify-state">'+(notifiedAt?'Notified '+safe(dateLabel(notifiedAt))+'.':'The Supervisor has not been notified of this finding.')+'</p>'+
   '<dl class="read-only-grid"><div><dt>Supervisor</dt><dd>'+safe(r.supervisor||'Unassigned')+'</dd></div><div><dt>Email on file</dt><dd>'+(supEmail?safe(supEmail):'<span class="subtle">None in the staff table</span>')+'</dd></div></dl>'+
   (supEmail?'':'<div class="form-callout amber">No email is on file for this Supervisor. The draft opens with an empty To line for you to fill in. Add the address to the staff table under Data Edit to skip that step next time.</div>')+
-  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn primary" id="notify-open">'+(notifiedAt?'Open the notice again':'Open notice in email')+'</button>'+
-  '<button type="button" class="btn" id="notify-mark">'+(notifiedAt?'Update the notified date':'Mark as notified')+'</button></div>'+
-  '<p class="hint" style="margin-top:9px">The message carries the loan number, the dates and a link back to this record. The finding text stays in Q-Bert.</p></section>':'';
+  '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:12px">'+
+  '<div class="field" style="max-width:190px;margin:0"><label for="notify-date">Date notified</label>'+
+  '<input type="date" id="notify-date" value="'+safe(String(notifiedAt).slice(0,10))+'"></div>'+
+  '<button type="button" class="btn primary" id="notify-save">Save date</button>'+
+  (notifiedAt?'<button type="button" class="btn" id="notify-clear">Clear</button>':'')+
+  (notifiedAt?'':'<button type="button" class="btn" id="notify-open">Open notice in email</button>')+
+  '<span id="notify-note" class="hint" style="margin:0 0 6px"></span></div>'+
+  '<p class="hint" style="margin-top:9px">Set the date the Supervisor was told of this finding, however it went out &mdash; the Findings Report email or a direct message. Saving writes straight to the record.</p></section>':'';
  const history=Array.isArray(r.reviewHistory)?r.reviewHistory:[];
  const historyHtml='';
  const returnBtn=(role==='Reviewer'&&(finding||completed))?'<button class="btn" data-command="return-to-review">Return to In Review</button>':'';
@@ -1166,7 +1178,7 @@ const buttons=reviewing?'<button class="btn" data-command="save-review">Save Dra
  ((inReview||finding||r.outcome==='Non Concur')?'<section class="form-section"><h3>Findings and Notes'+(reviewing?' <span class="subtle" style="font-weight:400;font-size:11px">notes may be recorded with either outcome</span>':'')+'</h3>'+findingInputs+'</section>':'')+resolution+notice+'<div id="review-error" class="inline-error" role="alert" tabindex="-1" hidden></div></div><div class="dialog-footer"><span class="save-hint" id="save-hint">'+(app.mode==='preview'?'':'')+'</span>'+buttons+'</div></form>';
  if(reviewing)updateSupervisor();
  if(finding){
-  const openBtn=$('notify-open'),markBtn=$('notify-mark');
+  const openBtn=$('notify-open');
   if(openBtn)openBtn.onclick=()=>{
    // Open the addressed draft first: an anchor click hands the mailto to the OS
    // without navigating the page, and it must happen while the click gesture
@@ -1184,7 +1196,13 @@ const buttons=reviewing?'<button class="btn" data-command="save-review">Save Dra
      .catch(()=>{});
    }catch(e){}
   };
-  if(markBtn)markBtn.onclick=()=>markNotified(r);
+  const saveBtn=$('notify-save'),clearBtn=$('notify-clear');
+  if(saveBtn)saveBtn.onclick=()=>{
+   const v=$('notify-date').value;
+   if(!v){const n=$('notify-note');if(n){n.textContent='Pick a date first.';n.style.color='#a32f58';}return;}
+   saveNotified(r,notifiedStamp(v));
+  };
+  if(clearBtn)clearBtn.onclick=()=>saveNotified(r,'');
  }
  $('review-form').addEventListener('submit',e=>e.preventDefault());
  $('review-form').addEventListener('input',()=>{app.dirty=true;$('save-hint').textContent='Unsaved changes';});
