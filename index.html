@@ -202,6 +202,35 @@ body[data-width="full"]{--page-w:100%}
 .rpt-block.soon{background:#fbfcf6;border-style:dashed}
 .rpt-tag{font-size:9px;letter-spacing:1.1px;text-transform:uppercase;font-weight:700;padding:3px 8px;border-radius:5px;background:var(--blue-bg);color:var(--blue);border:1px solid var(--peri);white-space:nowrap}
 .rpt-tag.wip{background:#fbf2e6;color:var(--amber);border-color:#eedcc0}
+#ws-visitors .vz-intro{font-size:12.5px;color:var(--muted);line-height:1.65;max-width:860px;margin:0 0 15px}
+#ws-visitors .vz-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+#ws-visitors .vz-bar label{font-size:12px;color:var(--muted);display:flex;gap:5px;align-items:center}
+#ws-visitors .vz-bar input[type=date],#ws-visitors .vz-bar #vz-search{padding:6px 9px;border:1px solid #ccc;border-radius:4px;font-size:12px;font-family:inherit}
+#ws-visitors .vz-bar #vz-search{margin-left:auto;min-width:190px}
+#ws-visitors .vz-status{font-size:12px;color:var(--muted);margin-bottom:10px;min-height:16px}
+#ws-visitors .vz-cards{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+#ws-visitors .vz-card{background:white;border:1px solid var(--line);border-radius:10px;padding:11px 14px;min-width:124px;flex:1 1 124px}
+#ws-visitors .vz-card b{display:block;font-size:21px;line-height:1.25;color:var(--blue);font-variant-numeric:tabular-nums}
+#ws-visitors .vz-card span{font-size:10px;letter-spacing:.7px;text-transform:uppercase;color:var(--muted)}
+#ws-visitors .vz-breaks{display:grid;grid-template-columns:repeat(auto-fit,minmax(248px,1fr));gap:12px}
+#ws-visitors .vz-breaks .rpt-block{margin:0}
+#ws-visitors .vz-breaks h3{font-size:13px;margin:0 0 9px}
+#ws-visitors .vz-mini{width:100%;border-collapse:collapse;font-size:12px}
+#ws-visitors .vz-mini td{padding:3px 5px;border-bottom:1px solid #f1f0ea;vertical-align:middle}
+#ws-visitors .vz-mini tr:last-child td{border-bottom:0}
+#ws-visitors .vz-mini .n{text-align:right;font-variant-numeric:tabular-nums;width:38px;color:var(--muted)}
+#ws-visitors .vz-mini .bar{width:76px}
+#ws-visitors .vz-mini .bar i{display:block;height:6px;border-radius:3px;background:var(--blue);opacity:.75}
+#ws-visitors .vz-wrap{overflow:auto;max-height:470px;border:1px solid var(--line);border-radius:7px}
+#ws-visitors .vz-log{width:100%;border-collapse:collapse;font-size:11.5px}
+#ws-visitors .vz-log th{position:sticky;top:0;z-index:1;background:#f7f6f1;text-align:left;padding:7px 8px;border-bottom:2px solid var(--line);font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+#ws-visitors .vz-log td{padding:6px 8px;border-bottom:1px solid #f1f0ea;vertical-align:middle;white-space:nowrap}
+#ws-visitors .vz-log tr:last-child td{border-bottom:0}
+#ws-visitors .vz-log tr:hover td{background:#fbfaf6}
+#ws-visitors .vz-log .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+#ws-visitors .vz-log .dim{color:var(--muted)}
+#ws-visitors .vz-log .secs{max-width:250px;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ws-visitors .vz-none{padding:22px;text-align:center;color:var(--muted);font-size:12.5px}
 html[data-boot] body > *{display:none !important}
 html[data-boot] body{background:var(--bg)}
 html[data-boot="corr"] body > #correction-page,html[data-boot="launch"] body > #signoff-launch{display:flex !important;align-items:center;justify-content:center;min-height:100vh;padding:16px;box-sizing:border-box}
@@ -1564,6 +1593,7 @@ disconnectedPresentation();
     <button class="btn" data-ws="dataedit">Data Edit</button>
     <button class="btn" data-ws="newsletter">Newsletter</button>
     <button class="btn" data-ws="reports">Findings Report</button>
+    <button class="btn" data-ws="visitors">Visitors</button>
     
   </nav>
   <div id="ws-loans">
@@ -1906,16 +1936,45 @@ disconnectedPresentation();
       </div>
     </section>
   </div>
+  <div id="ws-visitors" hidden>
+    <h2>Visitors</h2>
+    <p class="vz-intro">Every visit is recorded once and then kept up to date while the tab stays open, so a
+      session shows who was in, from which address and machine, how long they were actually working and which
+      sections they opened. <strong>Time in app</strong> counts only the minutes the tab was in front of
+      somebody and being used, so a window left open overnight does not read as a night shift.
+      The <strong>staff account</strong> is whatever was picked on the front page, so it is self-reported and a
+      blank one usually means nobody chose an identity rather than that somebody hid. The <strong>address,
+      machine and browser</strong> are reported by the network and the browser instead, which is the part worth
+      leaning on if a record ever needs tracing back.</p>
+    <div class="vz-bar">
+      <label>From <input type="date" id="vz-from"></label>
+      <label>To <input type="date" id="vz-to"></label>
+      <button class="btn" data-vzq="7">7 days</button>
+      <button class="btn" data-vzq="30">30 days</button>
+      <button class="btn" data-vzq="90">90 days</button>
+      <button class="btn primary" id="vz-load">Load</button>
+      <button class="btn" id="vz-csv">Download CSV</button>
+      <input id="vz-search" placeholder="Filter sessions&hellip;">
+    </div>
+    <div id="vz-status" class="vz-status"></div>
+    <div id="vz-cards" class="vz-cards"></div>
+    <div id="vz-breaks" class="vz-breaks"></div>
+    <section class="rpt-block" style="margin-top:16px">
+      <h3>Sessions <span class="rpt-tag" id="vz-count"></span></h3>
+      <div id="vz-table" class="vz-wrap"></div>
+    </section>
+  </div>
 </div>
 <script>
 // Reviewer workspace
 document.querySelectorAll('[data-ws]').forEach(btn => {
   btn.addEventListener('click', () => {
-    ['loans','genesys','csh','delinquency','dataedit','newsletter','reports'].forEach(s => {
+    ['loans','genesys','csh','delinquency','dataedit','newsletter','reports','visitors'].forEach(s => {
       const el = document.getElementById('ws-'+s);
       if (el) el.hidden = s !== btn.dataset.ws;
     });
     if (btn.dataset.ws === 'reports' && typeof window.friFillReviewers === 'function') window.friFillReviewers();
+    if (btn.dataset.ws === 'visitors' && typeof window.vzFirst === 'function') window.vzFirst();
   });
 });
 
@@ -6041,6 +6100,503 @@ if (metricsBtn) {
   window.addEventListener('popstate', handleRoute);
   window.addEventListener('hashchange', handleRoute);
   handleRoute();   // honour a bookmarked hash on load
+})();
+
+// ---- Visitors ---------------------------------------------------------
+// Reads the `visitors` collection the tracker writes to. Nothing here
+// changes a record; it is a read-only log.
+let vzRows = [], vzLoaded = false;
+
+function vzDay(offset) {
+  const d = new Date();
+  d.setDate(d.getDate() + (offset || 0));
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+// The range boxes are read in the viewer's own clock, then turned into the
+// UTC instants PocketBase stores, so "today" means today here rather than
+// today in London.
+function vzStamp(ymd, end) {
+  if (!ymd) return '';
+  const d = new Date(ymd + (end ? 'T23:59:59.999' : 'T00:00:00'));
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toISOString().replace('T', ' ');
+}
+
+function vzSpan(seconds) {
+  const s = Math.max(0, Math.round(Number(seconds) || 0));
+  if (s < 60) return s + 's';
+  const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
+  if (!h) return m + 'm';
+  return m ? h + 'h ' + m + 'm' : h + 'h';
+}
+
+function vzCount(rows, pick) {
+  const map = new Map();
+  rows.forEach(r => {
+    const key = String(pick(r) || '').trim() || 'Not recorded';
+    map.set(key, (map.get(key) || 0) + 1);
+  });
+  return [...map.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
+}
+
+function vzBreak(title, pairs, cap) {
+  if (!pairs.length) return '';
+  const top = pairs[0][1] || 1;
+  const rows = pairs.slice(0, cap || 12).map(([key, n]) =>
+    '<tr><td>' + safe(key) + '</td><td class="n">' + n + '</td>' +
+    '<td class="bar"><i style="width:' + Math.max(6, Math.round(n / top * 100)) + '%"></i></td></tr>').join('');
+  const more = pairs.length > (cap || 12)
+    ? '<tr><td colspan="3" class="n" style="text-align:left;padding-top:6px">and ' + (pairs.length - (cap || 12)) + ' more</td></tr>'
+    : '';
+  return '<section class="rpt-block"><h3>' + safe(title) + '</h3><table class="vz-mini">' + rows + more + '</table></section>';
+}
+
+async function vzLoad() {
+  const status = $('vz-status'), table = $('vz-table');
+  if (!status || !table) return;
+  const from = vzStamp($('vz-from') ? $('vz-from').value : '', false);
+  const to = vzStamp($('vz-to') ? $('vz-to').value : '', true);
+  const parts = [];
+  if (from) parts.push('visitedOn >= "' + from + '"');
+  if (to) parts.push('visitedOn <= "' + to + '"');
+  const filter = parts.join(' && ');
+
+  status.textContent = 'Loading…';
+  table.innerHTML = '';
+  try {
+    let all = [], page = 1, pages = 1;
+    do {
+      const url = CONFIG.url + '/api/collections/visitors/records?perPage=500&sort=-visitedOn&page=' + page +
+        (filter ? '&filter=' + encodeURIComponent(filter) : '');
+      const res = await fetch(url);
+      if (res.status === 404) {
+        status.innerHTML = '<strong>No <code>visitors</code> collection.</strong> Create it in PocketBase and ' +
+          'visits will start recording on the next page load.';
+        return;
+      }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      all = all.concat(data.items || []);
+      pages = data.totalPages || 1;
+      page++;
+    } while (page <= pages && page <= 20);
+    vzRows = all;
+    vzLoaded = true;
+    status.textContent = all.length + (all.length === 1 ? ' session' : ' sessions') + ' in this range.';
+    vzRender();
+  } catch (err) {
+    status.innerHTML = '<span style="color:#b03a2e">Could not load visitors: ' + safe(String(err.message || err)) + '</span>';
+  }
+}
+
+function vzRender() {
+  const cards = $('vz-cards'), breaks = $('vz-breaks'), table = $('vz-table'), tag = $('vz-count');
+  if (!cards || !breaks || !table) return;
+
+  const term = ($('vz-search') ? $('vz-search').value : '').trim().toLowerCase();
+  const rows = !term ? vzRows : vzRows.filter(r => [
+    r.staffAccount, r.role, r.ipAddress, r.browser, r.os, r.device, r.sections, r.entrySection, r.visitorId
+  ].join(' ').toLowerCase().includes(term));
+
+  if (tag) tag.textContent = rows.length + (term ? ' matching' : '');
+
+  if (!rows.length) {
+    cards.innerHTML = '';
+    breaks.innerHTML = '';
+    table.innerHTML = '<p class="vz-none">' + (vzRows.length
+      ? 'No session matches that filter.'
+      : 'No visits recorded in this range yet.') + '</p>';
+    return;
+  }
+
+  const people = new Set(rows.map(r => String(r.staffAccount || '').trim()).filter(Boolean));
+  const places = new Set(rows.map(r => String(r.ipAddress || '').trim()).filter(Boolean));
+  const named = rows.filter(r => String(r.staffAccount || '').trim()).length;
+  const totalTime = rows.reduce((sum, r) => sum + (Number(r.durationSeconds) || 0), 0);
+  const totalViews = rows.reduce((sum, r) => sum + (Number(r.pageViews) || 0), 0);
+
+  cards.innerHTML = [
+    ['Sessions', rows.length],
+    ['Staff seen', people.size],
+    ['Addresses', places.size],
+    ['Unnamed', rows.length - named],
+    ['Average time', vzSpan(totalTime / rows.length)],
+    ['Total time', vzSpan(totalTime)],
+    ['Screens opened', totalViews]
+  ].map(([label, value]) =>
+    '<div class="vz-card"><b>' + safe(value) + '</b><span>' + safe(label) + '</span></div>').join('');
+
+  // Sections are stored as one comma-separated trail per visit, so they are
+  // counted across visits rather than per row.
+  const sectionTally = new Map();
+  rows.forEach(r => String(r.sections || '').split(',').forEach(part => {
+    const key = part.trim();
+    if (key) sectionTally.set(key, (sectionTally.get(key) || 0) + 1);
+  }));
+  const sections = [...sectionTally.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+  breaks.innerHTML = [
+    vzBreak('By staff account', vzCount(rows, r => r.staffAccount), 14),
+    vzBreak('Sections opened', sections, 14),
+    vzBreak('By address', vzCount(rows, r => r.ipAddress), 12),
+    vzBreak('By browser', vzCount(rows, r => (String(r.browser || '') + ' ' +
+      String(r.browserVersion || '').split('.')[0]).trim())),
+    vzBreak('By operating system', vzCount(rows, r => r.os)),
+    vzBreak('By device', vzCount(rows, r => r.device)),
+    vzBreak('By day', vzCount(rows, r => dateLabel(r.visitedOn))
+      .sort((a, b) => new Date(b[0]) - new Date(a[0])), 14)
+  ].join('');
+
+  table.innerHTML = '<table class="vz-log"><thead><tr>' +
+    ['Started', 'Last seen', 'Staff account', 'Role', 'Address', 'Browser', 'System', 'Device',
+     'Screen', 'Time in app', 'Screens', 'Sections'].map(h => '<th>' + h + '</th>').join('') +
+    '</tr></thead><tbody>' + rows.map(r => {
+      const account = String(r.staffAccount || '').trim();
+      return '<tr>' +
+        '<td class="num">' + safe(dateLabel(r.visitedOn, true)) + '</td>' +
+        '<td class="num dim">' + safe(dateLabel(r.lastSeen, true)) + '</td>' +
+        '<td>' + (account ? '<strong>' + safe(account) + '</strong>' : '<span class="dim">Not selected</span>') + '</td>' +
+        '<td class="dim">' + safe(r.role || '') + '</td>' +
+        '<td class="num">' + (String(r.ipAddress || '').trim() ? safe(r.ipAddress) : '<span class="dim">&mdash;</span>') + '</td>' +
+        '<td>' + safe(String(r.browser || '') + ' ' + String(r.browserVersion || '').split('.')[0]) + '</td>' +
+        '<td>' + safe(r.os || '') + '</td>' +
+        '<td class="dim">' + safe(r.device || '') + '</td>' +
+        '<td class="num dim">' + safe(r.screen || '') + '</td>' +
+        '<td class="num">' + safe(vzSpan(r.durationSeconds)) + '</td>' +
+        '<td class="num dim">' + safe(r.pageViews || 0) + '</td>' +
+        '<td class="secs" title="' + safe(r.sections || '') + '">' + safe(r.sections || '') + '</td>' +
+      '</tr>';
+    }).join('') + '</tbody></table>';
+}
+
+function vzCsv() {
+  if (!vzRows.length) { if ($('vz-status')) $('vz-status').textContent = 'Nothing to download yet — load a range first.'; return; }
+  const cols = ['visitedOn', 'lastSeen', 'staffAccount', 'role', 'ipAddress', 'browser', 'browserVersion',
+    'os', 'device', 'screen', 'viewport', 'language', 'timezone', 'cores', 'memoryGb', 'touch',
+    'entrySection', 'sections', 'pageViews', 'durationSeconds', 'referrer', 'visitorId', 'sessionId', 'userAgent'];
+  const cell = value => {
+    const text = String(value === undefined || value === null ? '' : value);
+    return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  };
+  const csv = [cols.join(',')].concat(vzRows.map(r => cols.map(c => cell(r[c])).join(','))).join('\r\n');
+  try {
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'qbert-visitors-' + vzDay() + '.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+  } catch (e) {
+    if ($('vz-status')) $('vz-status').textContent = 'The browser would not start the download.';
+  }
+}
+
+// Opening the tab loads the last 30 days once; after that it waits to be asked.
+window.vzFirst = function () {
+  if (vzLoaded) return;
+  if ($('vz-from') && !$('vz-from').value) $('vz-from').value = vzDay(-29);
+  if ($('vz-to') && !$('vz-to').value) $('vz-to').value = vzDay();
+  vzLoad();
+};
+
+if ($('vz-load')) $('vz-load').addEventListener('click', vzLoad);
+if ($('vz-csv')) $('vz-csv').addEventListener('click', vzCsv);
+if ($('vz-search')) $('vz-search').addEventListener('input', () => { if (vzLoaded) vzRender(); });
+document.querySelectorAll('[data-vzq]').forEach(btn => btn.addEventListener('click', () => {
+  const days = parseInt(btn.dataset.vzq, 10) || 30;
+  if ($('vz-from')) $('vz-from').value = vzDay(1 - days);
+  if ($('vz-to')) $('vz-to').value = vzDay();
+  vzLoad();
+}));
+</script>
+<script>
+/* ---- Visitor tracking -------------------------------------------------
+   One record per visit in the `visitors` collection: created when the page
+   loads, then patched while the tab stays open so a session that is left
+   sitting there still reports a sensible number. A reload continues the
+   same record rather than starting a second one.
+
+   Everything in here fails quietly. If the collection is missing, the
+   server is unreachable, or the browser blocks storage, Q-Bert carries on
+   exactly as if the tracker were not here. Nothing below is allowed to
+   throw into the rest of the app.
+
+   What a browser will not give us, and so is not collected: the person's
+   name, their Windows or network login, computer name, domain, MAC
+   address, installed software, or any file path. The staff account is the
+   one selected on the front page, which is self-reported, so treat it as a
+   label rather than proof. The IP address comes from the server, not the
+   page - it needs this in the Caddyfile:
+
+       handle /whoami { respond "{http.request.remote.host}" }
+
+   Without that handler the ipAddress field simply stays empty.          */
+(function () {
+  if (typeof CONFIG === 'undefined' || !CONFIG || !CONFIG.url) return;
+
+  var BASE = CONFIG.url + '/api/collections/visitors/records';
+  var BEAT = 15000;            // tick length
+  var IDLE = 120000;           // no interaction for this long stops the clock
+  var recId = '';              // PocketBase id once the POST lands
+  var dead = false;            // the collection is absent - stop trying
+  var views = 1;
+  var seen = [];               // sections opened, in order, no repeats
+  var active = 0;              // seconds with someone actually there
+  var touched = Date.now();
+  var started = Date.now();
+  var ticks = 0;
+
+  function bag(kind) {
+    try { return kind === 'local' ? window.localStorage : window.sessionStorage; }
+    catch (e) { return null; }
+  }
+  function get(kind, key) { var b = bag(kind); try { return b ? b.getItem(key) : null; } catch (e) { return null; } }
+  function set(kind, key, value) { var b = bag(kind); try { if (b) b.setItem(key, String(value)); } catch (e) {} }
+
+  function uid() {
+    try { if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID(); } catch (e) {}
+    return 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+  }
+  function keep(kind, key) {
+    var got = get(kind, key);
+    if (!got) { got = uid(); set(kind, key, got); }
+    return got;
+  }
+
+  // A private window, or storage switched off, means no stable ids. The visit
+  // is still recorded; it just cannot be tied to an earlier one.
+  var visitorId = keep('local', 'qbVisitor');
+  var sessionId = keep('session', 'qbSession');
+
+  recId  = get('session', 'qbVisitRec') || '';
+  views  = (parseInt(get('session', 'qbVisitViews'), 10) || 0) + 1;
+  active = parseInt(get('session', 'qbVisitActive'), 10) || 0;
+  started = parseInt(get('session', 'qbVisitStart'), 10) || Date.now();
+  set('session', 'qbVisitStart', started);
+  set('session', 'qbVisitViews', views);
+  try { seen = JSON.parse(get('session', 'qbVisitSeen') || '[]') || []; } catch (e) { seen = []; }
+  if (!Array.isArray(seen)) seen = [];
+
+  function stamp(ms) {
+    try { return new Date(ms).toISOString().replace('T', ' '); } catch (e) { return ''; }
+  }
+  function zone() {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; }
+  }
+
+  // Browser, version, OS and device, read out of the user-agent string. The
+  // string is stored whole as well, so anything this misses is recoverable.
+  function readAgent(ua) {
+    var out = { browser: 'Unknown', browserVersion: '', os: 'Unknown', device: 'Desktop' }, m = null;
+    if (/Edg\//.test(ua))             { out.browser = 'Edge';              m = /Edg\/([\d.]+)/.exec(ua); }
+    else if (/OPR\//.test(ua))        { out.browser = 'Opera';             m = /OPR\/([\d.]+)/.exec(ua); }
+    else if (/Firefox\//.test(ua))    { out.browser = 'Firefox';           m = /Firefox\/([\d.]+)/.exec(ua); }
+    else if (/Chrome\//.test(ua))     { out.browser = 'Chrome';            m = /Chrome\/([\d.]+)/.exec(ua); }
+    else if (/Safari\//.test(ua))     { out.browser = 'Safari';            m = /Version\/([\d.]+)/.exec(ua); }
+    else if (/MSIE|Trident/.test(ua)) { out.browser = 'Internet Explorer'; m = /rv:([\d.]+)/.exec(ua); }
+    if (m) out.browserVersion = m[1];
+
+    if (/Windows NT 10/.test(ua))        out.os = 'Windows 10 or 11';
+    else if (/Windows NT 6\.3/.test(ua)) out.os = 'Windows 8.1';
+    else if (/Windows NT 6\.1/.test(ua)) out.os = 'Windows 7';
+    else if (/Windows/.test(ua))         out.os = 'Windows';
+    else if (/iPhone|iPad|iPod/.test(ua)) out.os = 'iOS';
+    else if (/Android/.test(ua))         out.os = 'Android';
+    else if (/Mac OS X/.test(ua))        out.os = 'macOS';
+    else if (/CrOS/.test(ua))            out.os = 'ChromeOS';
+    else if (/Linux/.test(ua))           out.os = 'Linux';
+
+    if (/iPad|Tablet/.test(ua)) out.device = 'Tablet';
+    else if (/Mobi|iPhone|Android/.test(ua)) out.device = 'Mobile';
+    return out;
+  }
+
+  // Windows 10 and 11 send the same user-agent. Chrome and Edge will tell us
+  // apart on request; anything else keeps the combined label above.
+  function hints() {
+    try {
+      var d = navigator.userAgentData;
+      if (d && d.getHighEntropyValues) return d.getHighEntropyValues(['platformVersion']);
+    } catch (e) {}
+    return Promise.resolve(null);
+  }
+
+  function who() {
+    var a = null;
+    try { a = (typeof app !== 'undefined' && app) ? app.actor : null; } catch (e) {}
+    if (!a) return { staffAccount: '', role: '' };
+    try { return { staffAccount: W.nameOf(a) || '', role: W.roleOf(a) || '' }; }
+    catch (e) {
+      return {
+        staffAccount: String(a.agent || a.name || '').trim(),
+        role: String(a.role || '').trim()
+      };
+    }
+  }
+
+  function here() {
+    try {
+      var b = document.querySelector('.app-nav button[aria-current="page"]');
+      return b ? String(b.dataset.section || '') : '';
+    } catch (e) { return ''; }
+  }
+
+  function note(name) {
+    name = String(name || '').trim();
+    if (!name || seen[seen.length - 1] === name) return;
+    if (seen.length < 120) seen.push(name);
+    set('session', 'qbVisitSeen', JSON.stringify(seen));
+    views++;
+    set('session', 'qbVisitViews', views);
+    touched = Date.now();
+  }
+
+  function patch(body, final) {
+    if (!recId || dead) return Promise.resolve();
+    var opts = { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+    if (final) opts.keepalive = true;     // the tab is going away; let it finish
+    try { return fetch(BASE + '/' + encodeURIComponent(recId), opts).catch(function () {}); }
+    catch (e) { return Promise.resolve(); }
+  }
+
+  function beat(final) {
+    var id = who();
+    var body = {
+      lastSeen: stamp(Date.now()),
+      durationSeconds: active,
+      pageViews: views,
+      sections: seen.join(', ')
+    };
+    try { body.viewport = (window.innerWidth || 0) + 'x' + (window.innerHeight || 0); } catch (e) {}
+    // Only overwrite the account once somebody has actually chosen one, so a
+    // sign-out at the end of a visit does not blank out who was in.
+    if (id.staffAccount) { body.staffAccount = id.staffAccount; body.role = id.role; }
+    return patch(body, final);
+  }
+
+  async function whoami() {
+    if (!recId) return;
+    try {
+      var res = await fetch(CONFIG.url + '/whoami', { cache: 'no-store' });
+      if (!res.ok) return;
+      var ip = (await res.text()).trim();
+      // With no /whoami handler the server may answer with the site itself.
+      // An address is short and has no markup in it; anything else is noise.
+      if (!ip || ip.length > 60 || /[<>\s]/.test(ip)) return;
+      await patch({ ipAddress: ip });
+    } catch (e) {}
+  }
+
+  async function create() {
+    var ua = '';
+    try { ua = navigator.userAgent || ''; } catch (e) {}
+    var p = readAgent(ua);
+    var hi = null;
+    try {
+      hi = await Promise.race([hints(), new Promise(function (r) { setTimeout(function () { r(null); }, 600); })]);
+    } catch (e) {}
+    if (hi && hi.platformVersion && /^Windows/.test(p.os)) {
+      var major = parseInt(String(hi.platformVersion).split('.')[0], 10);
+      if (major >= 13) p.os = 'Windows 11';
+      else if (major >= 1) p.os = 'Windows 10';
+    }
+
+    var id = who();
+    var entry = here();
+    // Seed the trail without bumping pageViews - the landing screen is the
+    // visit itself, not a second screen opened.
+    if (entry && !seen.length) { seen.push(entry); set('session', 'qbVisitSeen', JSON.stringify(seen)); }
+
+    var body = {
+      visitedOn: stamp(started),
+      lastSeen: stamp(Date.now()),
+      staffAccount: id.staffAccount,
+      role: id.role,
+      visitorId: visitorId,
+      sessionId: sessionId,
+      ipAddress: '',
+      browser: p.browser,
+      browserVersion: p.browserVersion,
+      os: p.os,
+      device: p.device,
+      screen: '',
+      viewport: '',
+      language: '',
+      timezone: zone(),
+      cores: 0,
+      memoryGb: 0,
+      touch: false,
+      userAgent: ua,
+      entrySection: entry,
+      sections: seen.join(', '),
+      pageViews: views,
+      durationSeconds: active,
+      referrer: ''
+    };
+    try { body.screen = (window.screen.width || 0) + 'x' + (window.screen.height || 0); } catch (e) {}
+    try { body.viewport = (window.innerWidth || 0) + 'x' + (window.innerHeight || 0); } catch (e) {}
+    try { body.language = navigator.language || ''; } catch (e) {}
+    try { body.cores = Number(navigator.hardwareConcurrency) || 0; } catch (e) {}
+    try { body.memoryGb = Number(navigator.deviceMemory) || 0; } catch (e) {}   // Chrome and Edge only
+    try { body.touch = (Number(navigator.maxTouchPoints) || 0) > 0 || 'ontouchstart' in window; } catch (e) {}
+    try { body.referrer = String(document.referrer || '').slice(0, 300); } catch (e) {}
+
+    try {
+      var res = await fetch(BASE, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      });
+      if (res.status === 404) { dead = true; return; }   // no collection - give up for good
+      if (!res.ok) return;
+      var saved = await res.json();
+      recId = String(saved.id || '');
+      if (!recId) return;
+      set('session', 'qbVisitRec', recId);
+    } catch (e) { return; }
+    whoami();
+  }
+
+  // A tab left open all afternoon should not read as four hours of work, so
+  // the clock only runs while the tab is visible and somebody has touched it
+  // in the last couple of minutes.
+  function tick() {
+    if (dead) return;
+    var awake = false;
+    try { awake = document.visibilityState !== 'hidden'; } catch (e) { awake = true; }
+    if (awake && (Date.now() - touched) < IDLE) {
+      active += BEAT / 1000;
+      set('session', 'qbVisitActive', active);
+      ticks++;
+      if (ticks % 2 === 0) beat(false);     // patch every other tick, so ~30s
+    }
+  }
+
+  function wake() { touched = Date.now(); }
+
+  try {
+    ['pointerdown', 'keydown', 'wheel', 'scroll', 'touchstart'].forEach(function (name) {
+      window.addEventListener(name, wake, { passive: true, capture: true });
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') beat(false); else wake();
+    });
+    // Capture, so a section change is noticed even when the app stops the event.
+    document.addEventListener('click', function (e) {
+      if (!e.target || !e.target.closest) return;
+      var s = e.target.closest('[data-section]');
+      if (s) { note(String(s.dataset.section || '')); return; }
+      var w = e.target.closest('[data-ws]');
+      if (w) note('workspace: ' + String(w.dataset.ws || ''));
+    }, true);
+    window.addEventListener('hashchange', wake);
+    window.addEventListener('pagehide', function () { beat(true); });
+    setInterval(tick, BEAT);
+  } catch (e) {}
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { create(); });
+  else create();
 })();
 </script>
 </body></html>
